@@ -9,6 +9,30 @@ const appName = 'Катание';
 void main() {
   _android();
   _ios();
+  _web();
+}
+
+/// Веб-версия для просмотра с телефона (GitHub Pages): русское название вкладки.
+void _web() {
+  final index = File('web/index.html');
+  if (index.existsSync()) {
+    var text = index.readAsStringSync();
+    text = text
+        .replaceAll(RegExp(r'<title>[^<]*</title>'), '<title>$appName</title>')
+        .replaceAll(RegExp(r'name="apple-mobile-web-app-title" content="[^"]*'), 'name="apple-mobile-web-app-title" content="$appName')
+        .replaceAll(RegExp(r'name="description" content="[^"]*'), 'name="description" content="Фитнес-трекер катания на коньках');
+    index.writeAsStringSync(text);
+    stdout.writeln('ok: название веб-версии');
+  }
+  final manifest = File('web/manifest.json');
+  if (manifest.existsSync()) {
+    final data = jsonDecode(manifest.readAsStringSync()) as Map<String, dynamic>;
+    data['name'] = appName;
+    data['short_name'] = appName;
+    data['background_color'] = '#000000';
+    data['theme_color'] = '#000000';
+    manifest.writeAsStringSync(const JsonEncoder.withIndent('    ').convert(data));
+  }
 }
 
 void _replaceOnce(File f, Pattern from, String to, String what) {
