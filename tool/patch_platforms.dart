@@ -1,5 +1,5 @@
 // Правит папки android/ и ios/ после `flutter create` в сборке:
-// русское название приложения, а позже — разрешения на датчики, GPS и фон.
+// русское название, подпись APK, разрешения на GPS и работу в фоне.
 // Запуск: dart run tool/patch_platforms.dart
 import 'dart:convert';
 import 'dart:io';
@@ -19,8 +19,14 @@ void _web() {
     var text = index.readAsStringSync();
     text = text
         .replaceAll(RegExp(r'<title>[^<]*</title>'), '<title>$appName</title>')
-        .replaceAll(RegExp(r'name="apple-mobile-web-app-title" content="[^"]*'), 'name="apple-mobile-web-app-title" content="$appName')
-        .replaceAll(RegExp(r'name="description" content="[^"]*'), 'name="description" content="Фитнес-трекер катания на коньках');
+        .replaceAll(
+          RegExp(r'name="apple-mobile-web-app-title" content="[^"]*'),
+          'name="apple-mobile-web-app-title" content="$appName',
+        )
+        .replaceAll(
+          RegExp(r'name="description" content="[^"]*'),
+          'name="description" content="Фитнес-трекер катания на коньках',
+        );
     index.writeAsStringSync(text);
     stdout.writeln('ok: название веб-версии');
   }
@@ -50,6 +56,30 @@ void _android() {
   final manifest = File('android/app/src/main/AndroidManifest.xml');
   if (!manifest.existsSync()) return;
   _replaceOnce(manifest, RegExp(r'android:label="[^"]*"'), 'android:label="$appName"', 'название Android');
+  // GPS и служба переднего плана: катание считается при выключенном экране,
+  // в шторке висит уведомление «Катание идёт».
+  const perms = [
+    'android.permission.ACCESS_FINE_LOCATION',
+    'android.permission.ACCESS_COARSE_LOCATION',
+    'android.permission.FOREGROUND_SERVICE',
+    'android.permission.FOREGROUND_SERVICE_LOCATION',
+    'android.permission.POST_NOTIFICATIONS',
+    'android.permission.WAKE_LOCK',
+  ];
+  var text = manifest.readAsStringSync();
+  final add = perms
+      .where((p) => !text.contains('"$p"'))
+      .map((p) => '    <uses-permission android:name="$p"/>\n')
+      .join();
+  if (add.isNotEmpty) {
+    text = text.replaceFirst(RegExp(r'(\s*)<application'), '\n$add    <application');
+    if (!text.contains('FOREGROUND_SERVICE_LOCATION')) {
+      stderr.writeln('Не удалось добавить разрешения Android');
+      exit(1);
+    }
+    manifest.writeAsStringSync(text);
+  }
+  stdout.writeln('ok: разрешения Android');
   _androidSigning();
 }
 
@@ -84,7 +114,10 @@ void _androidSigning() {
   if (!text.contains('signingConfigs {')) {
     text = text.replaceFirst('    buildTypes {', config);
   }
-  text = text.replaceFirst('signingConfig = signingConfigs.getByName("debug")', 'signingConfig = signingConfigs.getByName("release")');
+  text = text.replaceFirst(
+    'signingConfig = signingConfigs.getByName("debug")',
+    'signingConfig = signingConfigs.getByName("release")',
+  );
   if (!text.contains('getByName("release")')) {
     stderr.writeln('Не удалось включить подпись в build.gradle.kts');
     exit(1);
@@ -102,4 +135,30 @@ void _ios() {
     '<key>CFBundleDisplayName</key>\n\t<string>$appName</string>',
     'название iPhone',
   );
+  // Тексты запросов разрешений и фоновый режим геопозиции: пока идёт катание,
+  // iPhone не усыпляет приложение (вверху горит синий значок геопозиции).
+  const keys = {
+    'NSLocationWhenInUseUsageDescription': 'GPS нужен, чтобы считать километры катания. Данные остаются на телефоне.',
+    'NSLocationAlwaysAndWhenInUseUsageDescription':
+        'GPS нужен, чтобы считать километры, даже когда экран выключен. Данные остаются на телефоне.',
+    'NSMotionUsageDescription': 'Датчик движения считает толчки во время катания.',
+  };
+  var text = plist.readAsStringSync();
+  final buf = StringBuffer();
+  keys.forEach((k, v) {
+    if (!text.contains('<key>$k</key>')) buf.write('\t<key>$k</key>\n\t<string>$v</string>\n');
+  });
+  if (!text.contains('<key>UIBackgroundModes</key>')) {
+    buf.write('\t<key>UIBackgroundModes</key>\n\t<array>\n\t\t<string>location</string>\n\t</array>\n');
+  }
+  if (buf.isNotEmpty) {
+    final end = text.lastIndexOf('</dict>');
+    if (end < 0) {
+      stderr.writeln('Не удалось изменить Info.plist');
+      exit(1);
+    }
+    text = text.substring(0, end) + buf.toString() + text.substring(end);
+    plist.writeAsStringSync(text);
+  }
+  stdout.writeln('ok: разрешения и фон iPhone');
 }

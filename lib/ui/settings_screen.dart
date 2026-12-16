@@ -3,13 +3,15 @@ import 'package:material_ui/material_ui.dart';
 
 import '../app_state.dart';
 import '../logic/format.dart';
+import '../logic/push_detector.dart';
 import '../theme.dart';
+import 'debug_screen.dart';
 import 'widgets.dart';
 
 const _sensNames = ['Очень низкая', 'Низкая', 'Средняя', 'Высокая', 'Очень высокая'];
 
 /// Порог акселерометра для уровня чувствительности 1..5.
-String thresholdFor(int sens) => (3.2 - (sens - 1) * 0.4).toStringAsFixed(1).replaceAll('.', ',');
+String thresholdFor(int sens) => pushThreshold(sens).toStringAsFixed(1).replaceAll('.', ',');
 
 class SettingsScreen extends StatelessWidget {
   const SettingsScreen({super.key});
@@ -240,43 +242,12 @@ class SettingsScreen extends StatelessWidget {
           padding: const EdgeInsets.symmetric(horizontal: 8),
           child: Text(
             'Данные хранятся только на этом телефоне. Без регистрации и интернета.\n'
-            'Пока считается только время катания: датчик толчков и GPS появятся в следующих версиях. '
+            'Толчки считает датчик движения телефона, километры — GPS. Телефон лучше держать в кармане. '
             'Если удалить приложение, история тоже удалится.',
             style: tx(14, FontWeight.w700, color: K.muted, height: 1.45),
           ),
         ),
       ],
-    );
-  }
-}
-
-/// Заглушка экрана отладки (появится на шаге 3).
-class DebugScreen extends StatelessWidget {
-  const DebugScreen({super.key});
-
-  @override
-  Widget build(BuildContext context) {
-    return Material(
-      color: K.bg,
-      child: SafeArea(
-        child: ListView(
-          padding: const EdgeInsets.all(18),
-          children: [
-            const BackLink(label: 'Настройки'),
-            const SizedBox(height: 12),
-            Text('Отладка датчика', style: tx(30, FontWeight.w900)),
-            const SizedBox(height: 12),
-            CardBox(
-              padding: const EdgeInsets.all(20),
-              child: Text(
-                'Здесь будет график сигнала акселерометра и порог толчка, чтобы подстроить чувствительность на льду. '
-                'Появится вместе с подсчётом толчков.',
-                style: tx(16, FontWeight.w700, color: K.muted, height: 1.4),
-              ),
-            ),
-          ],
-        ),
-      ),
     );
   }
 }

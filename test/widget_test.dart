@@ -108,7 +108,7 @@ void main() {
     await t.pump(const Duration(seconds: 1));
     expect(find.text('Катаюсь'), findsOneWidget);
     expect(find.text('00:03'), findsOneWidget);
-    expect(find.text('GPS скоро'), findsOneWidget);
+    expect(find.text('GPS только в приложении'), findsOneWidget);
     // Ручная пауза нажатием на статус.
     await t.tap(find.text('Катаюсь'));
     await t.pump(const Duration(milliseconds: 400));
@@ -154,7 +154,11 @@ void main() {
     await t.tap(find.text('Катание').last);
     await t.pumpAndSettle();
     await t.tap(find.text('Старт'));
-    clock = clock.add(const Duration(seconds: 3700)); // больше часа: время переходит на формат ч:мм:сс
+    // Больше часа с толчками каждые 10 с (без них сработает автопауза): время в формате ч:мм:сс.
+    for (var i = 0; i < 370; i++) {
+      clock = clock.add(const Duration(seconds: 10));
+      s.onPush(clock);
+    }
     await t.pump(const Duration(seconds: 1));
     expect(find.text('1:01:40'), findsOneWidget);
     await t.tap(find.text('Настройки'));

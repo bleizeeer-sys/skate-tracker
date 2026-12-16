@@ -5,6 +5,7 @@ import 'package:flutter/foundation.dart' show kIsWeb;
 
 import 'app_state.dart';
 import 'logic/storage.dart';
+import 'sensors/device_sources.dart';
 import 'theme.dart';
 import 'ui/shell.dart';
 
@@ -16,7 +17,9 @@ Future<void> main() async {
   SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
   // Веб-версия — только витрина дизайна, на пробных катаниях.
   // В приложении на телефоне — настоящие данные из памяти телефона.
-  final state = kIsWeb ? AppState.demo() : await AppState.load(PrefsStore.create());
+  final state = kIsWeb
+      ? AppState.demo()
+      : await AppState.load(PrefsStore.create(), motion: DeviceMotion(), location: DeviceLocation());
   runApp(SkateApp(state: state));
 }
 

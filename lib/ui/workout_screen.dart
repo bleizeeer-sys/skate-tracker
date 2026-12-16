@@ -4,11 +4,12 @@ import 'package:material_ui/material_ui.dart';
 
 import '../app_state.dart';
 import '../logic/format.dart';
+import '../sensors/sources.dart';
 import '../theme.dart';
 import 'widgets.dart';
 
 /// Экран «Катание»: старт / стоп и живые цифры.
-/// Время — настоящее (по часам); толчки и GPS подключатся на шагах 3–4.
+/// Время по часам, толчки по акселерометру, километры по GPS (без GPS — по длине толчка).
 class WorkoutScreen extends StatelessWidget {
   const WorkoutScreen({super.key});
 
@@ -148,19 +149,13 @@ class WorkoutScreen extends StatelessWidget {
                       ),
                       const SizedBox(height: 12),
                       _pair(
-                        // Толчки и GPS подключатся на шагах 3–4, пока честно пишем, что их нет.
                         _tile('Толчки', Text(fmtInt(live.pushes), style: nx(36, height: 1.15)), [
-                          if (live.pushes > 0) ...[
-                            const SizedBox(height: 4),
-                            _PushBars(values: s.pushBars, paused: pause),
-                          ] else ...[
-                            const SizedBox(height: 6),
-                            _note('датчик скоро'),
-                          ],
+                          const SizedBox(height: 4),
+                          _PushBars(values: idle ? List.filled(12, 0) : s.pushBars, paused: pause),
                         ]),
                         _tile('Дистанция', _valueUnit(fmtKm(live.distanceM), 'км'), [
                           const SizedBox(height: 6),
-                          _note('GPS скоро'),
+                          _note(_gpsText(s, idle, pause)),
                         ]),
                       ),
                       const SizedBox(height: 10),
@@ -170,7 +165,7 @@ class WorkoutScreen extends StatelessWidget {
                             goalLine()
                           else ...[
                             const SizedBox(height: 6),
-                            _note('по времени катания'),
+                            _note('${s.liveRate} толчков/мин'),
                           ],
                         ]),
                         _tile('≈ Шаги', Text(fmtInt(live.steps), style: nx(36, height: 1.15)), [
@@ -246,6 +241,25 @@ class WorkoutScreen extends StatelessWidget {
       Text(text, style: tx(15, FontWeight.w700, color: K.muted)),
     ],
   );
+
+  /// Подпись под дистанцией: состояние GPS и скорость.
+  static String _gpsText(AppState s, bool idle, bool pause) {
+    switch (s.gpsAccess) {
+      case GpsAccess.denied:
+        return 'нет доступа к GPS';
+      case GpsAccess.serviceOff:
+        return 'геолокация выключена';
+      default:
+    }
+    if (s.location == null) return 'GPS только в приложении';
+    if (idle) return 'GPS включится при старте';
+    if (pause) return 'стоим';
+    final f = s.lastFix;
+    if (!s.gpsLive) return f == null ? 'ищу GPS…' : 'слабый GPS · по толчкам';
+    final v = s.speedKmh;
+    final acc = '±${f!.accuracy.round()} м';
+    return v == null ? 'GPS $acc' : '${v.toStringAsFixed(1).replaceAll('.', ',')} км/ч · GPS $acc';
+  }
 
   static Widget _note(String text) => FittedBox(
     fit: BoxFit.scaleDown,
