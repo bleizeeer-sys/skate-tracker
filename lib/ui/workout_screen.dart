@@ -8,7 +8,7 @@ import '../theme.dart';
 import 'widgets.dart';
 
 /// Экран «Катание»: старт / стоп и живые цифры.
-/// На шаге 1 цифры идут от демо-таймера; толчки и GPS подключатся на шагах 3–4.
+/// Время — настоящее (по часам); толчки и GPS подключатся на шагах 3–4.
 class WorkoutScreen extends StatelessWidget {
   const WorkoutScreen({super.key});
 
@@ -65,7 +65,7 @@ class WorkoutScreen extends StatelessWidget {
                             Expanded(child: Text('Катание', style: tx(34, FontWeight.w900, spacing: -0.3))),
                             Tap(
                               label: 'Статус: $chipText',
-                              onTap: idle ? null : s.toggleDemoPause,
+                              onTap: idle ? null : s.togglePause,
                               child: Container(
                                 height: 40,
                                 padding: const EdgeInsets.symmetric(horizontal: 16),
@@ -148,21 +148,19 @@ class WorkoutScreen extends StatelessWidget {
                       ),
                       const SizedBox(height: 12),
                       _pair(
+                        // Толчки и GPS подключатся на шагах 3–4, пока честно пишем, что их нет.
                         _tile('Толчки', Text(fmtInt(live.pushes), style: nx(36, height: 1.15)), [
-                          const SizedBox(height: 4),
-                          _PushBars(values: idle ? List.filled(12, 0) : s.pushBars, paused: pause),
+                          if (live.pushes > 0) ...[
+                            const SizedBox(height: 4),
+                            _PushBars(values: s.pushBars, paused: pause),
+                          ] else ...[
+                            const SizedBox(height: 6),
+                            _note('датчик скоро'),
+                          ],
                         ]),
                         _tile('Дистанция', _valueUnit(fmtKm(live.distanceM), 'км'), [
                           const SizedBox(height: 6),
-                          FittedBox(
-                            fit: BoxFit.scaleDown,
-                            alignment: Alignment.centerLeft,
-                            child: Text(
-                              pause ? 'стоим' : (idle ? 'GPS готов' : '12,0 км/ч · GPS ±5 м'),
-                              maxLines: 1,
-                              style: tx(14, FontWeight.w700, color: K.muted),
-                            ),
-                          ),
+                          _note('GPS скоро'),
                         ]),
                       ),
                       const SizedBox(height: 10),
@@ -172,7 +170,7 @@ class WorkoutScreen extends StatelessWidget {
                             goalLine()
                           else ...[
                             const SizedBox(height: 6),
-                            Text('${s.liveRate} толчков/мин', style: tx(14, FontWeight.w700, color: K.muted)),
+                            _note('по времени катания'),
                           ],
                         ]),
                         _tile('≈ Шаги', Text(fmtInt(live.steps), style: nx(36, height: 1.15)), [
@@ -247,6 +245,12 @@ class WorkoutScreen extends StatelessWidget {
       const SizedBox(width: 6),
       Text(text, style: tx(15, FontWeight.w700, color: K.muted)),
     ],
+  );
+
+  static Widget _note(String text) => FittedBox(
+    fit: BoxFit.scaleDown,
+    alignment: Alignment.centerLeft,
+    child: Text(text, maxLines: 1, style: tx(14, FontWeight.w700, color: K.muted)),
   );
 
   static Widget _valueUnit(String v, String unit) => Text.rich(

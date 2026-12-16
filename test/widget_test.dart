@@ -8,7 +8,12 @@ import 'fonts.dart';
 
 void main() {
   setUpAll(loadAppFonts);
-  AppState demo() => AppState.demo(clock: () => DateTime(2026, 12, 15, 20, 0));
+  // Часы, которые тест может двигать вперёд.
+  late DateTime clock;
+  AppState demo() {
+    clock = DateTime(2026, 12, 15, 20, 0);
+    return AppState.demo(clock: () => clock);
+  }
 
   Future<void> pumpApp(WidgetTester t, AppState s) async {
     t.view.physicalSize = const Size(390 * 3, 844 * 3);
@@ -99,8 +104,17 @@ void main() {
     await t.tap(find.text('Катание').last); // вкладка в нижней панели
     await t.pumpAndSettle();
     await t.tap(find.text('Старт'));
-    await t.pump(const Duration(seconds: 3));
+    clock = clock.add(const Duration(seconds: 3));
+    await t.pump(const Duration(seconds: 1));
     expect(find.text('Катаюсь'), findsOneWidget);
+    expect(find.text('00:03'), findsOneWidget);
+    expect(find.text('GPS скоро'), findsOneWidget);
+    // Ручная пауза нажатием на статус.
+    await t.tap(find.text('Катаюсь'));
+    await t.pump(const Duration(milliseconds: 400));
+    expect(find.text('Пауза'), findsOneWidget);
+    await t.tap(find.text('Пауза'));
+    await t.pump(const Duration(milliseconds: 400));
     await t.tap(find.text('Стоп'));
     await t.pumpAndSettle();
     expect(find.text('Завершить катание?'), findsOneWidget);
@@ -140,14 +154,35 @@ void main() {
     await t.tap(find.text('Катание').last);
     await t.pumpAndSettle();
     await t.tap(find.text('Старт'));
-    for (var i = 0; i < 3700; i++) {
-      s.tick(); // больше часа: время переходит на формат ч:мм:сс
-    }
-    await t.pump();
+    clock = clock.add(const Duration(seconds: 3700)); // больше часа: время переходит на формат ч:мм:сс
+    await t.pump(const Duration(seconds: 1));
+    expect(find.text('1:01:40'), findsOneWidget);
     await t.tap(find.text('Настройки'));
     await t.pumpAndSettle();
     expect(t.takeException(), isNull);
     s.stopWorkout();
+  });
+
+  testWidgets('первый запуск без катаний: все экраны пустые и без ошибок', (t) async {
+    final s = AppState(sessions: [], clock: () => DateTime(2026, 12, 16, 9, 0));
+    await pumpApp(t, s);
+    expect(find.text('0 мин активно'), findsOneWidget);
+    await t.tap(find.text('Подвижность'));
+    await t.pumpAndSettle();
+    expect(find.text('Осталось 500 ккал'), findsOneWidget);
+    await t.tap(find.bySemanticsLabel('Календарь активности'));
+    await t.pumpAndSettle();
+    expect(find.text('В этом месяце катаний нет'), findsOneWidget);
+    expect(find.text('В этот день катаний не было'), findsOneWidget);
+    await t.tap(find.text('Активность').last);
+    await t.pumpAndSettle();
+    await t.tap(find.text('Катание').first);
+    await t.pumpAndSettle();
+    for (final p in ['Неделя', 'Месяц', 'Год']) {
+      await t.tap(find.text(p));
+      await t.pumpAndSettle();
+    }
+    expect(t.takeException(), isNull);
   });
 
   testWidgets('настройки: цель в шагах', (t) async {

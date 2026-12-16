@@ -1,17 +1,23 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 
+import 'package:flutter/foundation.dart' show kIsWeb;
+
 import 'app_state.dart';
+import 'logic/storage.dart';
 import 'theme.dart';
 import 'ui/shell.dart';
 
-void main() {
+Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   SystemChrome.setSystemUIOverlayStyle(
     SystemUiOverlayStyle.light.copyWith(statusBarColor: Colors.transparent, systemNavigationBarColor: Colors.black),
   );
   SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
-  runApp(SkateApp(state: AppState.demo()));
+  // Веб-версия — только витрина дизайна, на пробных катаниях.
+  // В приложении на телефоне — настоящие данные из памяти телефона.
+  final state = kIsWeb ? AppState.demo() : await AppState.load(PrefsStore.create());
+  runApp(SkateApp(state: state));
 }
 
 class SkateApp extends StatelessWidget {

@@ -64,20 +64,35 @@ void main() {
     expect(fmtHm(4 * 3600 + 7 * 60), '4:07');
   });
 
-  test('демо-катание: старт, тики, стоп сохраняет запись', () {
+  test('катание: время по часам, пауза не идёт в активное, стоп сохраняет запись', () {
+    var t = DateTime(2026, 12, 15, 20, 0);
+    final s = AppState.demo(clock: () => t);
+    final before = s.sessions.length;
+    s.startWorkout();
+    t = t.add(const Duration(minutes: 2));
+    s.togglePause();
+    t = t.add(const Duration(seconds: 30));
+    expect(s.liveActive, 120);
+    expect(s.liveTotal, 150);
+    s.togglePause();
+    t = t.add(const Duration(seconds: 10));
+    expect(s.liveActive, 130);
+    s.stopWorkout();
+    expect(s.sessions.length, before + 1);
+    final saved = s.sessions.last;
+    expect(saved.activeSec, 130);
+    expect(saved.totalSec, 160);
+    expect(saved.kcal, (5.5 * 75 * 130 / 3600).round()); // без датчика — MET 5.5 по времени
+    expect(s.phase, Phase.idle);
+    s.dispose();
+  });
+
+  test('катание без активного времени не сохраняется', () {
     final s = demo();
     final before = s.sessions.length;
     s.startWorkout();
-    for (var i = 0; i < 120; i++) {
-      s.tick();
-    }
-    s.toggleDemoPause();
-    s.tick();
-    expect(s.liveActive, 120);
-    expect(s.liveTotal, 121);
     s.stopWorkout();
-    expect(s.sessions.length, before + 1);
-    expect(s.phase, Phase.idle);
+    expect(s.sessions.length, before);
     s.dispose();
   });
 

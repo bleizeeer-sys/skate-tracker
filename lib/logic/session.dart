@@ -39,6 +39,26 @@ class Session {
   /// Вес на момент катания, чтобы история не менялась при смене веса.
   final double weightKg;
 
+  Map<String, dynamic> toJson() => {
+    'id': id,
+    'start': start.millisecondsSinceEpoch,
+    'active': activeSec,
+    'total': totalSec,
+    'pushes': pushes,
+    'dist': distanceM,
+    'weight': weightKg,
+  };
+
+  factory Session.fromJson(Map<String, dynamic> j) => Session(
+    id: (j['id'] as num).toInt(),
+    start: DateTime.fromMillisecondsSinceEpoch((j['start'] as num).toInt()),
+    activeSec: (j['active'] as num).toInt(),
+    totalSec: (j['total'] as num).toInt(),
+    pushes: (j['pushes'] as num).toInt(),
+    distanceM: (j['dist'] as num).toDouble(),
+    weightKg: (j['weight'] as num).toDouble(),
+  );
+
   DateTime get end => start.add(Duration(seconds: totalSec));
   double get pushRate => activeSec == 0 ? 0 : pushes / (activeSec / 60);
   int get kcal => kcalFor(activeSec: activeSec, pushes: pushes, weightKg: weightKg);

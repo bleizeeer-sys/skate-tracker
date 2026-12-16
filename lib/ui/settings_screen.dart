@@ -240,7 +240,8 @@ class SettingsScreen extends StatelessWidget {
           padding: const EdgeInsets.symmetric(horizontal: 8),
           child: Text(
             'Данные хранятся только на этом телефоне. Без регистрации и интернета.\n'
-            'Тестовая сборка: катания примерные, датчики пока не подключены.',
+            'Пока считается только время катания: датчик толчков и GPS появятся в следующих версиях. '
+            'Если удалить приложение, история тоже удалится.',
             style: tx(14, FontWeight.w700, color: K.muted, height: 1.45),
           ),
         ),
