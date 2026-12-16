@@ -110,11 +110,14 @@ class _DebugScreenState extends State<DebugScreen> {
               ),
             ),
             const SizedBox(height: 10),
-            TwoColGrid(
-              children: [
-                StatCell(label: 'Толчков', value: fmtInt(_pushes)),
-                StatCell(label: 'Сейчас', value: dec(_detector.level)),
-              ],
+            CardBox(
+              padding: const EdgeInsets.all(18),
+              child: TwoColGrid(
+                children: [
+                  StatCell(label: 'Толчков', value: fmtInt(_pushes)),
+                  StatCell(label: 'Сейчас, м/с²', value: dec(_detector.level)),
+                ],
+              ),
             ),
             const SizedBox(height: 10),
             CardBox(
