@@ -14,9 +14,9 @@ enum Phase { idle, skating, paused }
 /// хранение на телефоне появится на шаге 2, датчики — на шагах 3–4.
 class AppState extends ChangeNotifier {
   AppState({required List<Session> sessions, DateTime Function()? clock})
-      : _sessions = sessions,
-        _clock = clock ?? DateTime.now,
-        _nextId = sessions.fold<int>(0, (m, s) => s.id >= m ? s.id + 1 : m);
+    : _sessions = sessions,
+      _clock = clock ?? DateTime.now,
+      _nextId = sessions.fold<int>(0, (m, s) => s.id >= m ? s.id + 1 : m);
 
   factory AppState.demo({DateTime Function()? clock}) {
     final c = clock ?? DateTime.now;
@@ -46,12 +46,12 @@ class AppState extends ChangeNotifier {
   }
 
   void changeGoal(int dir) => edit(() {
-        if (isKcal) {
-          goalKcal = (goalKcal + 50 * dir).clamp(50, 2000);
-        } else {
-          goalSteps = (goalSteps + 500 * dir).clamp(500, 50000);
-        }
-      });
+    if (isKcal) {
+      goalKcal = (goalKcal + 50 * dir).clamp(50, 2000);
+    } else {
+      goalSteps = (goalSteps + 500 * dir).clamp(500, 50000);
+    }
+  });
 
   /// Значение цели за набор катаний: ккал или шаги.
   int metricOf(Totals t) => isKcal ? t.kcal : t.steps;
@@ -90,14 +90,14 @@ class AppState extends ChangeNotifier {
   int get liveRate => phase == Phase.skating ? 35 : 0;
 
   Session get live => Session(
-        id: -1,
-        start: _liveStart ?? now,
-        activeSec: liveActive,
-        totalSec: liveTotal,
-        pushes: livePushes,
-        distanceM: liveDistM,
-        weightKg: weightKg.toDouble(),
-      );
+    id: -1,
+    start: _liveStart ?? now,
+    activeSec: liveActive,
+    totalSec: liveTotal,
+    pushes: livePushes,
+    distanceM: liveDistM,
+    weightKg: weightKg.toDouble(),
+  );
 
   void startWorkout() {
     _timer?.cancel();
@@ -135,15 +135,17 @@ class AppState extends ChangeNotifier {
     _timer = null;
     if (liveActive > 0) {
       final s = live;
-      _sessions.add(Session(
-        id: _nextId++,
-        start: s.start,
-        activeSec: s.activeSec,
-        totalSec: s.totalSec,
-        pushes: s.pushes,
-        distanceM: s.distanceM,
-        weightKg: s.weightKg,
-      ));
+      _sessions.add(
+        Session(
+          id: _nextId++,
+          start: s.start,
+          activeSec: s.activeSec,
+          totalSec: s.totalSec,
+          pushes: s.pushes,
+          distanceM: s.distanceM,
+          weightKg: s.weightKg,
+        ),
+      );
     }
     phase = Phase.idle;
     liveActive = 0;
@@ -164,6 +166,5 @@ class AppState extends ChangeNotifier {
 class AppScope extends InheritedNotifier<AppState> {
   const AppScope({super.key, required AppState state, required super.child}) : super(notifier: state);
 
-  static AppState of(BuildContext context) =>
-      context.dependOnInheritedWidgetOfExactType<AppScope>()!.notifier!;
+  static AppState of(BuildContext context) => context.dependOnInheritedWidgetOfExactType<AppScope>()!.notifier!;
 }

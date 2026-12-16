@@ -12,7 +12,13 @@ enum Period { day, week, month, year }
 
 /// Данные для графика за период.
 class PeriodData {
-  PeriodData({required this.label, required this.values, required this.xLabels, required this.items, required this.gap});
+  PeriodData({
+    required this.label,
+    required this.values,
+    required this.xLabels,
+    required this.items,
+    required this.gap,
+  });
 
   final String label;
   final List<int> values;
@@ -52,7 +58,9 @@ class PeriodData {
         return PeriodData(
           label: '${monthsNom[today.month - 1]} ${today.year}',
           values: v,
-          xLabels: [for (var i = 1; i <= n; i++) const [1, 8, 15, 22, 29].contains(i) ? '$i' : ''],
+          xLabels: [
+            for (var i = 1; i <= n; i++) const [1, 8, 15, 22, 29].contains(i) ? '$i' : '',
+          ],
           items: items,
           gap: 2,
         );
@@ -97,15 +105,39 @@ class _StepsScreenState extends State<StepsScreen> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text(data.label, style: tx(16, FontWeight.w800, color: K.muted)),
-              Text.rich(TextSpan(children: [
-                TextSpan(text: fmtInt(t.steps), style: rx(52, height: 1.1)),
-                TextSpan(text: ' шагов', style: tx(17, FontWeight.w800, color: K.muted)),
-              ])),
-              Text.rich(TextSpan(children: [
-                TextSpan(text: fmtKm(t.distanceM), style: rx(28)),
-                TextSpan(text: ' км', style: tx(15, FontWeight.w800, color: K.muted)),
-              ])),
+              FadeSwap(
+                swapKey: data.label,
+                alignment: Alignment.centerLeft,
+                child: Text(data.label, style: tx(16, FontWeight.w800, color: K.muted)),
+              ),
+              CountBuilder(
+                value: t.steps,
+                builder: (_, v) => Text.rich(
+                  TextSpan(
+                    children: [
+                      TextSpan(text: fmtInt(v.round()), style: rx(52, height: 1.1)),
+                      TextSpan(
+                        text: ' шагов',
+                        style: tx(17, FontWeight.w800, color: K.muted),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+              CountBuilder(
+                value: t.distanceM,
+                builder: (_, v) => Text.rich(
+                  TextSpan(
+                    children: [
+                      TextSpan(text: fmtKm(v), style: rx(28)),
+                      TextSpan(
+                        text: ' км',
+                        style: tx(15, FontWeight.w800, color: K.muted),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
             ],
           ),
         ),
@@ -130,8 +162,16 @@ class _StepsScreenState extends State<StepsScreen> {
             children: [
               SizedBox(
                 height: 200,
-                child: CustomPaint(
-                  painter: _ChartPainter(values: data.values, scale: scale, gap: data.gap),
+                // Ключ по периоду: при переключении столбики вырастают заново.
+                child: TweenAnimationBuilder<double>(
+                  key: ValueKey(_p),
+                  tween: Tween(begin: 0, end: 1),
+                  duration: kSlow,
+                  curve: kEase,
+                  builder: (_, g, c) => CustomPaint(
+                    painter: _ChartPainter(values: data.values, scale: scale, gap: data.gap, grow: g),
+                    child: c,
+                  ),
                   child: Stack(
                     children: [
                       Positioned(right: 0, top: 4, child: Text(fmtInt(scale), style: small)),
@@ -165,11 +205,17 @@ class _StepsScreenState extends State<StepsScreen> {
           padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
           child: Row(
             children: [
-              Expanded(child: StatCell(label: 'Катаний', value: '${t.runs}', size: 22)),
+              Expanded(
+                child: StatCell(label: 'Катаний', value: '${t.runs}', size: 22),
+              ),
               const SizedBox(width: 10),
-              Expanded(child: StatCell(label: 'Калории', value: fmtInt(t.kcal), size: 22)),
+              Expanded(
+                child: StatCell(label: 'Калории', value: fmtInt(t.kcal), size: 22),
+              ),
               const SizedBox(width: 10),
-              Expanded(child: StatCell(label: 'Активно', value: fmtHm(t.activeSec), size: 22)),
+              Expanded(
+                child: StatCell(label: 'Активно', value: fmtHm(t.activeSec), size: 22),
+              ),
             ],
           ),
         ),
@@ -179,11 +225,14 @@ class _StepsScreenState extends State<StepsScreen> {
 }
 
 class _ChartPainter extends CustomPainter {
-  _ChartPainter({required this.values, required this.scale, required this.gap});
+  _ChartPainter({required this.values, required this.scale, required this.gap, this.grow = 1});
 
   final List<int> values;
   final int scale;
   final double gap;
+
+  /// Доля высоты столбиков 0..1 (анимация появления).
+  final double grow;
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -205,7 +254,7 @@ class _ChartPainter extends CustomPainter {
     final barW = (w - gap * (n - 1)) / n;
     for (var i = 0; i < n; i++) {
       final v = values[i];
-      final h = v > 0 ? math.max(4.0, v / scale * size.height) : 3.0;
+      final h = v > 0 ? math.max(4.0, v / scale * size.height * grow) : 3.0;
       final x = i * (barW + gap);
       final r = RRect.fromRectAndCorners(
         Rect.fromLTWH(x, size.height - h, barW, h),
@@ -219,5 +268,6 @@ class _ChartPainter extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(_ChartPainter old) => old.values != values || old.scale != scale || old.gap != gap;
+  bool shouldRepaint(_ChartPainter old) =>
+      old.values != values || old.scale != scale || old.gap != gap || old.grow != grow;
 }

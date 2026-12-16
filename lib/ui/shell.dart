@@ -19,16 +19,68 @@ class Shell extends StatefulWidget {
   State<Shell> createState() => _ShellState();
 }
 
-class _ShellState extends State<Shell> {
+class _ShellState extends State<Shell> with SingleTickerProviderStateMixin {
   late int _tab = widget.initialTab;
+  int? _prev; // вкладка, которая сейчас уходит
   final _homeNav = GlobalKey<NavigatorState>();
+  late final _anim = AnimationController(vsync: this, duration: const Duration(milliseconds: 340))
+    ..addStatusListener((st) {
+      if (st == AnimationStatus.completed && mounted) setState(() => _prev = null);
+    });
+  late final _curve = CurvedAnimation(parent: _anim, curve: kEase);
+
+  static const _still = AlwaysStoppedAnimation<double>(1);
+  static const _noMove = AlwaysStoppedAnimation<Offset>(Offset.zero);
+
+  @override
+  void dispose() {
+    _curve.dispose();
+    _anim.dispose();
+    super.dispose();
+  }
 
   void _select(int i) {
     if (i == _tab) {
       if (i == 0) _homeNav.currentState?.popUntil((r) => r.isFirst);
       return;
     }
-    setState(() => _tab = i);
+    setState(() {
+      _prev = _tab;
+      _tab = i;
+    });
+    _anim.forward(from: 0);
+  }
+
+  /// Вкладка [i]: новая проявляется и чуть въезжает со стороны перехода,
+  /// старая растворяется и чуть уезжает в другую сторону.
+  Widget _page(int i, Widget child) {
+    final moving = _prev != null;
+    final incoming = i == _tab;
+    final outgoing = i == _prev;
+    final dir = moving && _tab > _prev! ? 1.0 : -1.0;
+    Animation<double> opacity = _still;
+    Animation<Offset> slide = _noMove;
+    if (moving && incoming) {
+      opacity = _curve;
+      slide = Tween(begin: Offset(0.06 * dir, 0), end: Offset.zero).animate(_curve);
+    } else if (moving && outgoing) {
+      opacity = ReverseAnimation(_curve);
+      slide = Tween(begin: Offset.zero, end: Offset(-0.06 * dir, 0)).animate(_curve);
+    }
+    final visible = incoming || outgoing;
+    return Offstage(
+      offstage: !visible,
+      child: TickerMode(
+        enabled: visible,
+        child: IgnorePointer(
+          ignoring: !incoming,
+          child: FadeTransition(
+            opacity: opacity,
+            child: SlideTransition(position: slide, child: child),
+          ),
+        ),
+      ),
+    );
   }
 
   @override
@@ -41,7 +93,7 @@ class _ShellState extends State<Shell> {
         if (_tab == 0 && nav != null && nav.canPop()) {
           nav.pop();
         } else if (_tab != 0) {
-          setState(() => _tab = 0);
+          _select(0);
         }
       },
       child: Scaffold(
@@ -49,15 +101,18 @@ class _ShellState extends State<Shell> {
         body: Stack(
           children: [
             Positioned.fill(
-              child: IndexedStack(
-                index: _tab,
+              child: Stack(
+                fit: StackFit.expand,
                 children: [
-                  Navigator(
-                    key: _homeNav,
-                    onGenerateRoute: (_) => CupertinoPageRoute<void>(builder: (_) => const HomeScreen()),
+                  _page(
+                    0,
+                    Navigator(
+                      key: _homeNav,
+                      onGenerateRoute: (_) => CupertinoPageRoute<void>(builder: (_) => const HomeScreen()),
+                    ),
                   ),
-                  const WorkoutScreen(),
-                  const SettingsScreen(),
+                  _page(1, const WorkoutScreen()),
+                  _page(2, const SettingsScreen()),
                 ],
               ),
             ),

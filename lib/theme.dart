@@ -27,23 +27,41 @@ const fontRound = 'MPlusRounded';
 const _tabular = [FontFeature.tabularFigures()];
 
 /// Обычный текст (Nunito).
-TextStyle tx(double size, FontWeight weight, {Color color = K.text, double? height, double? spacing}) =>
-    TextStyle(fontFamily: fontText, fontSize: size, fontWeight: weight, color: color, height: height, letterSpacing: spacing);
+TextStyle tx(double size, FontWeight weight, {Color color = K.text, double? height, double? spacing}) => TextStyle(
+  fontFamily: fontText,
+  fontSize: size,
+  fontWeight: weight,
+  color: color,
+  height: height,
+  letterSpacing: spacing,
+);
 
 /// Мягкие тонкие цифры (Quicksand).
-TextStyle nx(double size, {FontWeight weight = FontWeight.w400, Color color = K.text, double? height}) =>
-    TextStyle(fontFamily: fontNum, fontSize: size, fontWeight: weight, color: color, height: height, fontFeatures: _tabular);
+TextStyle nx(double size, {FontWeight weight = FontWeight.w400, Color color = K.text, double? height}) => TextStyle(
+  fontFamily: fontNum,
+  fontSize: size,
+  fontWeight: weight,
+  color: color,
+  height: height,
+  fontFeatures: _tabular,
+);
 
 /// Крупные округлые жирные цифры (M PLUS Rounded 1c 700).
 TextStyle rx(double size, {Color color = K.text, double? height}) => TextStyle(
-    fontFamily: fontRound, fontSize: size, fontWeight: FontWeight.w700, color: color, height: height, fontFeatures: _tabular);
+  fontFamily: fontRound,
+  fontSize: size,
+  fontWeight: FontWeight.w700,
+  color: color,
+  height: height,
+  fontFeatures: _tabular,
+);
 
 ThemeData buildTheme() => ThemeData(
-      brightness: Brightness.dark,
-      scaffoldBackgroundColor: K.bg,
-      canvasColor: K.bg,
-      fontFamily: fontText,
-      colorScheme: const ColorScheme.dark(primary: K.accent, onPrimary: Colors.black, surface: K.bg),
-      splashFactory: NoSplash.splashFactory,
-      highlightColor: Colors.transparent,
-    );
+  brightness: Brightness.dark,
+  scaffoldBackgroundColor: K.bg,
+  canvasColor: K.bg,
+  fontFamily: fontText,
+  colorScheme: const ColorScheme.dark(primary: K.accent, onPrimary: Colors.black, surface: K.bg),
+  splashFactory: NoSplash.splashFactory,
+  highlightColor: Colors.transparent,
+);

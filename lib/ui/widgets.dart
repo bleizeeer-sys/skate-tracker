@@ -3,10 +3,17 @@ import 'dart:ui' as ui;
 
 import 'package:material_ui/material_ui.dart';
 
+import '../logic/format.dart';
 import '../theme.dart';
 
 /// Высота панели вкладок и отступ под неё.
 const navHeight = 66.0;
+
+/// Длительности и кривая анимаций — одинаковые во всём приложении.
+const kFast = Duration(milliseconds: 200);
+const kMed = Duration(milliseconds: 320);
+const kSlow = Duration(milliseconds: 800);
+const kEase = Curves.easeOutCubic;
 
 double navBottom(BuildContext context) {
   final p = MediaQuery.paddingOf(context).bottom;
@@ -31,10 +38,7 @@ class ScreenList extends StatelessWidget {
         child: ListView(
           padding: EdgeInsets.fromLTRB(18, 18, 18, navClearance(context)),
           children: [
-            for (var i = 0; i < children.length; i++) ...[
-              if (i > 0) SizedBox(height: gap),
-              children[i],
-            ],
+            for (var i = 0; i < children.length; i++) ...[if (i > 0) SizedBox(height: gap), children[i]],
           ],
         ),
       ),
@@ -74,10 +78,15 @@ class _TapState extends State<Tap> {
         onTapDown: enabled ? (_) => _set(true) : null,
         onTapUp: enabled ? (_) => _set(false) : null,
         onTapCancel: enabled ? () => _set(false) : null,
-        child: AnimatedOpacity(
-          opacity: _down ? 0.6 : 1,
-          duration: const Duration(milliseconds: 90),
-          child: widget.child,
+        child: AnimatedScale(
+          scale: _down ? 0.97 : 1,
+          duration: const Duration(milliseconds: 140),
+          curve: kEase,
+          child: AnimatedOpacity(
+            opacity: _down ? 0.7 : 1,
+            duration: const Duration(milliseconds: 120),
+            child: widget.child,
+          ),
         ),
       ),
     );
@@ -211,10 +220,12 @@ class RingPainter extends CustomPainter {
       old.track != track ||
       old.arrow != arrow ||
       old.segments.length != segments.length ||
-      [for (var i = 0; i < segments.length; i++) i].any((i) =>
-          old.segments[i].startFrac != segments[i].startFrac ||
-          old.segments[i].lengthPx != segments[i].lengthPx ||
-          old.segments[i].color != segments[i].color);
+      [for (var i = 0; i < segments.length; i++) i].any(
+        (i) =>
+            old.segments[i].startFrac != segments[i].startFrac ||
+            old.segments[i].lengthPx != segments[i].lengthPx ||
+            old.segments[i].color != segments[i].color,
+      );
 }
 
 /// Кольцо заданного размера.
@@ -230,7 +241,142 @@ class Ring extends StatelessWidget {
   Widget build(BuildContext context) {
     return Semantics(
       label: label,
-      child: SizedBox.square(dimension: size, child: CustomPaint(painter: painter, child: child)),
+      child: SizedBox.square(
+        dimension: size,
+        child: CustomPaint(painter: painter, child: child),
+      ),
+    );
+  }
+}
+
+/// Кольцо прогресса, которое плавно заполняется при появлении и при смене значения.
+class ProgressRing extends StatelessWidget {
+  const ProgressRing({
+    super.key,
+    required this.size,
+    required this.radius,
+    required this.stroke,
+    required this.fraction,
+    this.track = K.track,
+    this.color = K.accent,
+    this.arrow = 0,
+    this.child,
+    this.label,
+  });
+
+  final double size;
+  final double radius;
+  final double stroke;
+  final double fraction;
+  final Color track;
+  final Color color;
+  final double arrow;
+  final Widget? child;
+  final String? label;
+
+  @override
+  Widget build(BuildContext context) {
+    return TweenAnimationBuilder<double>(
+      tween: Tween(begin: 0, end: fraction.clamp(0.0, 1.0)),
+      duration: kSlow,
+      curve: kEase,
+      builder: (_, v, c) => Ring(
+        size: size,
+        label: label,
+        painter: RingPainter.progress(
+          radius: radius,
+          stroke: stroke,
+          fraction: v,
+          track: track,
+          color: color,
+          arrow: arrow,
+        ),
+        child: c,
+      ),
+      child: child,
+    );
+  }
+}
+
+/// Число, которое плавно «досчитывает» до нового значения.
+class CountBuilder extends StatelessWidget {
+  const CountBuilder({super.key, required this.value, required this.builder, this.from = 0});
+
+  final num value;
+  final num from;
+  final Widget Function(BuildContext context, double v) builder;
+
+  @override
+  Widget build(BuildContext context) {
+    return TweenAnimationBuilder<double>(
+      tween: Tween(begin: from.toDouble(), end: value.toDouble()),
+      duration: kSlow,
+      curve: kEase,
+      builder: (ctx, v, _) => builder(ctx, v),
+    );
+  }
+}
+
+/// Целое число с плавным досчётом.
+class CountText extends StatelessWidget {
+  const CountText(this.value, {super.key, required this.style});
+
+  final int value;
+  final TextStyle style;
+
+  @override
+  Widget build(BuildContext context) => CountBuilder(
+    value: value,
+    builder: (_, v) => Text(fmtInt(v.round()), style: style),
+  );
+}
+
+/// Плавная замена содержимого (растворение), когда меняется [swapKey].
+class FadeSwap extends StatelessWidget {
+  const FadeSwap({super.key, required this.swapKey, required this.child, this.alignment = Alignment.topCenter});
+
+  final Object swapKey;
+  final Widget child;
+  final AlignmentGeometry alignment;
+
+  @override
+  Widget build(BuildContext context) {
+    return AnimatedSize(
+      duration: kMed,
+      curve: kEase,
+      alignment: Alignment.topCenter,
+      child: AnimatedSwitcher(
+        duration: kMed,
+        switchInCurve: kEase,
+        switchOutCurve: Curves.easeIn,
+        layoutBuilder: (cur, prev) => Stack(alignment: alignment, children: [...prev, ?cur]),
+        child: KeyedSubtree(key: ValueKey(swapKey), child: child),
+      ),
+    );
+  }
+}
+
+/// Блок, который плавно раскрывается и сворачивается.
+class Reveal extends StatelessWidget {
+  const Reveal({super.key, required this.visible, required this.child});
+
+  final bool visible;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    return AnimatedSwitcher(
+      duration: kMed,
+      switchInCurve: kEase,
+      switchOutCurve: Curves.easeIn,
+      transitionBuilder: (c, a) => FadeTransition(
+        opacity: a,
+        child: SizeTransition(sizeFactor: a, alignment: Alignment.topCenter, child: c),
+      ),
+      layoutBuilder: (cur, prev) => Stack(alignment: Alignment.topCenter, children: [...prev, ?cur]),
+      child: visible
+          ? KeyedSubtree(key: const ValueKey(true), child: child)
+          : const SizedBox(key: ValueKey(false), width: double.infinity),
     );
   }
 }
@@ -290,12 +436,15 @@ class _Highlight extends StatelessWidget {
     return IgnorePointer(
       child: DecoratedBox(
         decoration: BoxDecoration(
-          gradient: LinearGradient(colors: [
-            const Color(0x00FFFFFF),
-            Color.fromARGB(alpha, 255, 255, 255),
-            Color.fromARGB(alpha, 255, 255, 255),
-            const Color(0x00FFFFFF),
-          ], stops: const [0, 0.2, 0.8, 1]),
+          gradient: LinearGradient(
+            colors: [
+              const Color(0x00FFFFFF),
+              Color.fromARGB(alpha, 255, 255, 255),
+              Color.fromARGB(alpha, 255, 255, 255),
+              const Color(0x00FFFFFF),
+            ],
+            stops: const [0, 0.2, 0.8, 1],
+          ),
         ),
       ),
     );
@@ -310,8 +459,10 @@ class ActivityIcon extends StatelessWidget {
   final double size;
 
   @override
-  Widget build(BuildContext context) =>
-      SizedBox.square(dimension: size, child: CustomPaint(painter: _ActivityIconPainter(color)));
+  Widget build(BuildContext context) => SizedBox.square(
+    dimension: size,
+    child: CustomPaint(painter: _ActivityIconPainter(color)),
+  );
 }
 
 class _ActivityIconPainter extends CustomPainter {
@@ -346,29 +497,19 @@ class GlassNav extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     Widget item(int i, String label, Widget Function(Color) icon) {
-      final on = i == index;
-      final color = on ? K.accent : K.muted;
       return Expanded(
         child: Tap(
           onTap: () => onSelect(i),
-          child: Container(
-            decoration: on
-                ? BoxDecoration(
-                    borderRadius: BorderRadius.circular(999),
-                    gradient: const LinearGradient(
-                      begin: Alignment.topCenter,
-                      end: Alignment.bottomCenter,
-                      colors: [Color(0x4DFFFFFF), Color(0x1FFFFFFF)],
-                    ),
-                    border: const Border(top: BorderSide(color: Color(0x8CFFFFFF), width: 0.8)),
-                  )
-                : null,
-            child: Column(
+          child: TweenAnimationBuilder<Color?>(
+            tween: ColorTween(end: i == index ? K.accent : K.muted),
+            duration: kMed,
+            curve: kEase,
+            builder: (_, c, _) => Column(
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
-                icon(color),
+                icon(c!),
                 const SizedBox(height: 1),
-                Text(label, style: tx(13, FontWeight.w800, color: color), maxLines: 1),
+                Text(label, style: tx(13, FontWeight.w800, color: c), maxLines: 1),
               ],
             ),
           ),
@@ -376,20 +517,84 @@ class GlassNav extends StatelessWidget {
       );
     }
 
+    // Светлая капсула выбранной вкладки скользит под значками.
+    const pill = DecoratedBox(
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.all(Radius.circular(999)),
+        gradient: LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          colors: [Color(0x4DFFFFFF), Color(0x1FFFFFFF)],
+        ),
+        border: Border(top: BorderSide(color: Color(0x8CFFFFFF), width: 0.8)),
+      ),
+    );
+
     return GlassBox(
       height: navHeight,
       child: Padding(
         padding: const EdgeInsets.all(5),
-        child: Row(
-          children: [
-            item(0, 'Активность', (c) => ActivityIcon(color: c)),
-            const SizedBox(width: 4),
-            item(1, 'Катание', (c) => Icon(Icons.timer_outlined, color: c, size: 24)),
-            const SizedBox(width: 4),
-            item(2, 'Настройки', (c) => Icon(Icons.tune_rounded, color: c, size: 24)),
-          ],
+        child: SlidingThumb(
+          count: 3,
+          index: index,
+          gap: 4,
+          fit: StackFit.expand,
+          thumb: pill,
+          child: Row(
+            children: [
+              item(0, 'Активность', (c) => ActivityIcon(color: c)),
+              const SizedBox(width: 4),
+              item(1, 'Катание', (c) => Icon(Icons.timer_outlined, color: c, size: 24)),
+              const SizedBox(width: 4),
+              item(2, 'Настройки', (c) => Icon(Icons.tune_rounded, color: c, size: 24)),
+            ],
+          ),
         ),
       ),
+    );
+  }
+}
+
+/// Подложка выбранного пункта, которая плавно переезжает между [count] равными ячейками.
+class SlidingThumb extends StatelessWidget {
+  const SlidingThumb({
+    super.key,
+    required this.count,
+    required this.index,
+    required this.thumb,
+    required this.child,
+    this.gap = 0,
+    this.fit = StackFit.loose,
+  });
+
+  final int count;
+  final int index;
+  final double gap;
+  final Widget thumb;
+  final Widget child;
+  final StackFit fit;
+
+  @override
+  Widget build(BuildContext context) {
+    return LayoutBuilder(
+      builder: (context, c) {
+        final w = (c.maxWidth - gap * (count - 1)) / count;
+        return Stack(
+          fit: fit,
+          children: [
+            AnimatedPositioned(
+              duration: kMed,
+              curve: kEase,
+              left: index * (w + gap),
+              width: w,
+              top: 0,
+              bottom: 0,
+              child: thumb,
+            ),
+            child,
+          ],
+        );
+      },
     );
   }
 }
@@ -426,7 +631,14 @@ class BackLink extends StatelessWidget {
 
 /// Круглая кнопка «−» / «+».
 class RoundButton extends StatelessWidget {
-  const RoundButton({super.key, required this.text, required this.onTap, this.size = 50, this.color = K.text, this.label});
+  const RoundButton({
+    super.key,
+    required this.text,
+    required this.onTap,
+    this.size = 50,
+    this.color = K.text,
+    this.label,
+  });
 
   final String text;
   final VoidCallback onTap;
@@ -490,31 +702,37 @@ class Segmented extends StatelessWidget {
         borderRadius: BorderRadius.circular(999),
         border: border == null ? null : Border.all(color: border!),
       ),
-      child: Row(
-        children: [
-          for (var i = 0; i < options.length; i++) ...[
-            if (i > 0) SizedBox(width: gap),
-            Expanded(
-              child: Semantics(
-                selected: i == index,
-                child: Tap(
-                  onTap: () => onChanged(i),
-                  child: Container(
-                    height: height,
-                    alignment: Alignment.center,
-                    decoration: BoxDecoration(
-                      color: i == index ? onColor : Colors.transparent,
-                      borderRadius: BorderRadius.circular(999),
+      child: SlidingThumb(
+        count: options.length,
+        index: index,
+        gap: gap,
+        thumb: DecoratedBox(
+          decoration: BoxDecoration(color: onColor, borderRadius: BorderRadius.circular(999)),
+        ),
+        child: Row(
+          children: [
+            for (var i = 0; i < options.length; i++) ...[
+              if (i > 0) SizedBox(width: gap),
+              Expanded(
+                child: Semantics(
+                  selected: i == index,
+                  child: Tap(
+                    onTap: () => onChanged(i),
+                    child: Container(
+                      height: height,
+                      alignment: Alignment.center,
+                      child: AnimatedDefaultTextStyle(
+                        duration: kFast,
+                        style: tx(fontSize, FontWeight.w800, color: i == index ? onText : offText),
+                        child: Text(options[i], maxLines: 1),
+                      ),
                     ),
-                    child: Text(options[i],
-                        maxLines: 1,
-                        style: tx(fontSize, FontWeight.w800, color: i == index ? onText : offText)),
                   ),
                 ),
               ),
-            ),
+            ],
           ],
-        ],
+        ),
       ),
     );
   }
@@ -536,7 +754,8 @@ class PillSwitch extends StatelessWidget {
       child: Tap(
         onTap: () => onChanged(!value),
         child: AnimatedContainer(
-          duration: const Duration(milliseconds: 160),
+          duration: kMed,
+          curve: kEase,
           width: 60,
           height: 36,
           padding: const EdgeInsets.all(4),
@@ -566,24 +785,32 @@ class HourBars extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final top = values.fold<double>(0, math.max);
-    return SizedBox(
-      height: height,
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.end,
-        children: [
-          for (var i = 0; i < values.length; i++) ...[
-            if (i > 0) const SizedBox(width: 2),
-            Expanded(
-              child: Container(
-                height: values[i] > 0 && top > 0 ? math.max(3.0, values[i] / top * height) : 3,
-                decoration: BoxDecoration(
-                  color: values[i] > 0 ? K.accent : K.bar,
-                  borderRadius: BorderRadius.circular(2),
+    // Столбики вырастают снизу при появлении.
+    return TweenAnimationBuilder<double>(
+      tween: Tween(begin: 0, end: 1),
+      duration: kSlow,
+      curve: kEase,
+      builder: (_, g, _) => SizedBox(
+        height: height,
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.end,
+          children: [
+            for (var i = 0; i < values.length; i++) ...[
+              if (i > 0) const SizedBox(width: 2),
+              Expanded(
+                child: AnimatedContainer(
+                  duration: kMed,
+                  curve: kEase,
+                  height: values[i] > 0 && top > 0 ? math.max(3.0, values[i] / top * height * g) : 3,
+                  decoration: BoxDecoration(
+                    color: values[i] > 0 ? K.accent : K.bar,
+                    borderRadius: BorderRadius.circular(2),
+                  ),
                 ),
               ),
-            ),
+            ],
           ],
-        ],
+        ),
       ),
     );
   }
@@ -602,8 +829,11 @@ class GoalBar extends StatelessWidget {
       height: height,
       decoration: BoxDecoration(color: K.bar, borderRadius: BorderRadius.circular(height / 2)),
       alignment: Alignment.centerLeft,
-      child: FractionallySizedBox(
-        widthFactor: fraction.clamp(0.0, 1.0),
+      child: TweenAnimationBuilder<double>(
+        tween: Tween(begin: 0, end: fraction.clamp(0.0, 1.0)),
+        duration: kSlow,
+        curve: kEase,
+        builder: (_, f, c) => FractionallySizedBox(widthFactor: f, child: c),
         child: Container(
           decoration: BoxDecoration(color: K.accent, borderRadius: BorderRadius.circular(height / 2)),
         ),
@@ -627,10 +857,18 @@ class StatCell extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(label, style: tx(13, FontWeight.w800, color: K.muted)),
-        Text.rich(TextSpan(children: [
-          TextSpan(text: value, style: nx(size)),
-          if (unit.isNotEmpty) TextSpan(text: ' $unit', style: tx(14, FontWeight.w700, color: K.muted)),
-        ])),
+        Text.rich(
+          TextSpan(
+            children: [
+              TextSpan(text: value, style: nx(size)),
+              if (unit.isNotEmpty)
+                TextSpan(
+                  text: ' $unit',
+                  style: tx(14, FontWeight.w700, color: K.muted),
+                ),
+            ],
+          ),
+        ),
       ],
     );
   }
@@ -649,14 +887,16 @@ class TwoColGrid extends StatelessWidget {
     final rows = <Widget>[];
     for (var i = 0; i < children.length; i += 2) {
       if (i > 0) rows.add(SizedBox(height: rowGap));
-      rows.add(Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Expanded(child: children[i]),
-          SizedBox(width: colGap),
-          Expanded(child: i + 1 < children.length ? children[i + 1] : const SizedBox()),
-        ],
-      ));
+      rows.add(
+        Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Expanded(child: children[i]),
+            SizedBox(width: colGap),
+            Expanded(child: i + 1 < children.length ? children[i + 1] : const SizedBox()),
+          ],
+        ),
+      );
     }
     return Column(children: rows);
   }

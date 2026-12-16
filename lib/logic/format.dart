@@ -18,8 +18,7 @@ String fmtInt(num value) {
 }
 
 /// Метры → «8,45» (км).
-String fmtKm(double meters, {int digits = 2}) =>
-    (meters / 1000).toStringAsFixed(digits).replaceAll('.', ',');
+String fmtKm(double meters, {int digits = 2}) => (meters / 1000).toStringAsFixed(digits).replaceAll('.', ',');
 
 /// Часы тренировки: «42:18» или «1:02:05».
 String fmtClock(int sec) {
@@ -48,26 +47,43 @@ String plural(int n, String one, String few, String many) {
 }
 
 const monthsNom = [
-  'Январь', 'Февраль', 'Март', 'Апрель', 'Май', 'Июнь',
-  'Июль', 'Август', 'Сентябрь', 'Октябрь', 'Ноябрь', 'Декабрь',
+  'Январь',
+  'Февраль',
+  'Март',
+  'Апрель',
+  'Май',
+  'Июнь',
+  'Июль',
+  'Август',
+  'Сентябрь',
+  'Октябрь',
+  'Ноябрь',
+  'Декабрь',
 ];
 const monthsGen = [
-  'января', 'февраля', 'марта', 'апреля', 'мая', 'июня',
-  'июля', 'августа', 'сентября', 'октября', 'ноября', 'декабря',
+  'января',
+  'февраля',
+  'марта',
+  'апреля',
+  'мая',
+  'июня',
+  'июля',
+  'августа',
+  'сентября',
+  'октября',
+  'ноября',
+  'декабря',
 ];
 const monthLetters = ['Я', 'Ф', 'М', 'А', 'М', 'И', 'И', 'А', 'С', 'О', 'Н', 'Д'];
 
 /// Индекс = DateTime.weekday (1 — понедельник).
-const weekdaysFull = [
-  '', 'Понедельник', 'Вторник', 'Среда', 'Четверг', 'Пятница', 'Суббота', 'Воскресенье',
-];
+const weekdaysFull = ['', 'Понедельник', 'Вторник', 'Среда', 'Четверг', 'Пятница', 'Суббота', 'Воскресенье'];
 const weekLetters = ['П', 'В', 'С', 'Ч', 'П', 'С', 'В'];
 const weekShort = ['пн', 'вт', 'ср', 'чт', 'пт', 'сб', 'вс'];
 
 DateTime dateOnly(DateTime d) => DateTime(d.year, d.month, d.day);
 
-bool sameDay(DateTime a, DateTime b) =>
-    a.year == b.year && a.month == b.month && a.day == b.day;
+bool sameDay(DateTime a, DateTime b) => a.year == b.year && a.month == b.month && a.day == b.day;
 
 /// Понедельник недели, в которую входит [d].
 DateTime mondayOf(DateTime d) => DateTime(d.year, d.month, d.day - (d.weekday - 1));

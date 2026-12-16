@@ -1,3 +1,4 @@
+import 'package:cupertino_ui/cupertino_ui.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../app_state.dart';
@@ -18,59 +19,90 @@ class SettingsScreen extends StatelessWidget {
     final s = AppScope.of(context);
     const line = BorderSide(color: K.cardBorder);
 
-    Widget stepper(String label, String hint, String value, String unit, VoidCallback dec, VoidCallback inc,
-            {bool last = false}) =>
-        Container(
-          constraints: const BoxConstraints(minHeight: 72),
-          decoration: BoxDecoration(border: last ? null : const Border(bottom: line)),
-          child: Row(
-            children: [
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
+    Widget stepper(
+      String label,
+      String hint,
+      String value,
+      String unit,
+      VoidCallback dec,
+      VoidCallback inc, {
+      bool last = false,
+    }) => Container(
+      constraints: const BoxConstraints(minHeight: 72),
+      decoration: BoxDecoration(border: last ? null : const Border(bottom: line)),
+      child: Row(
+        children: [
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(label, style: tx(18, FontWeight.w900)),
+                Text(hint, style: tx(14, FontWeight.w700, color: K.muted)),
+              ],
+            ),
+          ),
+          RoundButton(text: '−', label: 'Уменьшить: $label', onTap: dec),
+          SizedBox(
+            width: 72,
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              child: Text.rich(
+                TextSpan(
                   children: [
-                    Text(label, style: tx(18, FontWeight.w900)),
-                    Text(hint, style: tx(14, FontWeight.w700, color: K.muted)),
+                    TextSpan(text: value, style: nx(26)),
+                    TextSpan(
+                      text: ' $unit',
+                      style: tx(14, FontWeight.w800, color: K.muted),
+                    ),
                   ],
                 ),
               ),
-              RoundButton(text: '−', label: 'Уменьшить: $label', onTap: dec),
-              SizedBox(
-                width: 72,
-                child: FittedBox(
-                  fit: BoxFit.scaleDown,
-                  child: Text.rich(TextSpan(children: [
-                    TextSpan(text: value, style: nx(26)),
-                    TextSpan(text: ' $unit', style: tx(14, FontWeight.w800, color: K.muted)),
-                  ])),
-                ),
-              ),
-              RoundButton(text: '+', label: 'Увеличить: $label', color: K.accent, onTap: inc),
-            ],
+            ),
           ),
-        );
+          RoundButton(text: '+', label: 'Увеличить: $label', color: K.accent, onTap: inc),
+        ],
+      ),
+    );
 
     return ScreenList(
       children: [
         SizedBox(
           height: 44,
-          child: Align(alignment: Alignment.centerLeft, child: Text('Настройки', style: tx(34, FontWeight.w900))),
+          child: Align(
+            alignment: Alignment.centerLeft,
+            child: Text('Настройки', style: tx(34, FontWeight.w900)),
+          ),
         ),
         CardBox(
           radius: 30,
           padding: const EdgeInsets.fromLTRB(18, 0, 14, 0),
           child: Column(
             children: [
-              stepper('Вес', 'для калорий', '${s.weightKg}', 'кг',
-                  () => s.edit(() => s.weightKg = (s.weightKg - 1).clamp(30, 200)),
-                  () => s.edit(() => s.weightKg = (s.weightKg + 1).clamp(30, 200))),
-              stepper('Автопауза', 'без толчков', '${s.autoPauseSec}', 'с',
-                  () => s.edit(() => s.autoPauseSec = (s.autoPauseSec - 1).clamp(5, 60)),
-                  () => s.edit(() => s.autoPauseSec = (s.autoPauseSec + 1).clamp(5, 60))),
-              stepper('Длина толчка', 'если нет GPS', (s.strideDm / 10).toStringAsFixed(1).replaceAll('.', ','), 'м',
-                  () => s.edit(() => s.strideDm = (s.strideDm - 1).clamp(10, 50)),
-                  () => s.edit(() => s.strideDm = (s.strideDm + 1).clamp(10, 50)),
-                  last: true),
+              stepper(
+                'Вес',
+                'для калорий',
+                '${s.weightKg}',
+                'кг',
+                () => s.edit(() => s.weightKg = (s.weightKg - 1).clamp(30, 200)),
+                () => s.edit(() => s.weightKg = (s.weightKg + 1).clamp(30, 200)),
+              ),
+              stepper(
+                'Автопауза',
+                'без толчков',
+                '${s.autoPauseSec}',
+                'с',
+                () => s.edit(() => s.autoPauseSec = (s.autoPauseSec - 1).clamp(5, 60)),
+                () => s.edit(() => s.autoPauseSec = (s.autoPauseSec + 1).clamp(5, 60)),
+              ),
+              stepper(
+                'Длина толчка',
+                'если нет GPS',
+                (s.strideDm / 10).toStringAsFixed(1).replaceAll('.', ','),
+                'м',
+                () => s.edit(() => s.strideDm = (s.strideDm - 1).clamp(10, 50)),
+                () => s.edit(() => s.strideDm = (s.strideDm + 1).clamp(10, 50)),
+                last: true,
+              ),
             ],
           ),
         ),
@@ -96,8 +128,9 @@ class SettingsScreen extends StatelessWidget {
                   ],
                 ),
               ),
-              if (s.goalOn)
-                Container(
+              Reveal(
+                visible: s.goalOn,
+                child: Container(
                   constraints: const BoxConstraints(minHeight: 68),
                   decoration: const BoxDecoration(border: Border(top: line)),
                   child: Row(
@@ -116,17 +149,28 @@ class SettingsScreen extends StatelessWidget {
                         child: Column(
                           mainAxisSize: MainAxisSize.min,
                           children: [
-                            FittedBox(fit: BoxFit.scaleDown, child: Text(fmtInt(s.goalValue), style: nx(24, height: 1.05))),
-                            Text(s.isKcal ? 'ккал в день' : 'шагов в день',
-                                style: tx(12, FontWeight.w800, color: K.muted)),
+                            FittedBox(
+                              fit: BoxFit.scaleDown,
+                              child: Text(fmtInt(s.goalValue), style: nx(24, height: 1.05)),
+                            ),
+                            Text(
+                              s.isKcal ? 'ккал в день' : 'шагов в день',
+                              style: tx(12, FontWeight.w800, color: K.muted),
+                            ),
                           ],
                         ),
                       ),
                       RoundButton(
-                          text: '+', size: 46, color: K.accent, label: 'Увеличить цель', onTap: () => s.changeGoal(1)),
+                        text: '+',
+                        size: 46,
+                        color: K.accent,
+                        label: 'Увеличить цель',
+                        onTap: () => s.changeGoal(1),
+                      ),
                     ],
                   ),
                 ),
+              ),
             ],
           ),
         ),
@@ -137,8 +181,14 @@ class SettingsScreen extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text('Чувствительность толчков', style: tx(18, FontWeight.w900)),
-              Text('${_sensNames[s.sensitivity - 1]} · порог ${thresholdFor(s.sensitivity)} м/с²',
-                  style: tx(14, FontWeight.w700, color: K.muted)),
+              FadeSwap(
+                swapKey: s.sensitivity,
+                alignment: Alignment.centerLeft,
+                child: Text(
+                  '${_sensNames[s.sensitivity - 1]} · порог ${thresholdFor(s.sensitivity)} м/с²',
+                  style: tx(14, FontWeight.w700, color: K.muted),
+                ),
+              ),
               const SizedBox(height: 12),
               Segmented(
                 options: const ['1', '2', '3', '4', '5'],
@@ -168,7 +218,7 @@ class SettingsScreen extends StatelessWidget {
           radius: 30,
           padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 12),
           label: 'Отладка датчика',
-          onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const DebugScreen())),
+          onTap: () => Navigator.of(context).push(CupertinoPageRoute<void>(builder: (_) => const DebugScreen())),
           child: Row(
             children: [
               const Icon(Icons.monitor_heart_outlined, color: K.accent, size: 26),

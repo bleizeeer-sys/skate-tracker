@@ -20,9 +20,7 @@ class HomeScreen extends StatelessWidget {
     final d = s.day(today);
     final cur = s.metricOf(d);
     final goal = s.goalValue;
-    final frac = s.goalOn
-        ? (goal > 0 ? cur / goal : 0.0)
-        : (d.totalSec > 0 ? d.activeSec / d.totalSec : 0.0);
+    final frac = s.goalOn ? (goal > 0 ? cur / goal : 0.0) : (d.totalSec > 0 ? d.activeSec / d.totalSec : 0.0);
 
     final stepsByHour = List<double>.filled(24, 0);
     final kmByHour = List<double>.filled(24, 0);
@@ -36,23 +34,37 @@ class HomeScreen extends StatelessWidget {
     final metricName = s.isKcal ? 'Подвижность' : 'Шаги';
     final unit = s.isKcal ? 'ККАЛ' : 'ШАГОВ';
 
-    Widget value;
-    if (!s.goalOn) {
-      value = Text(fmtInt(cur), style: rx(40, color: K.accent, height: 1.15));
-    } else if (s.isKcal) {
-      value = Text.rich(TextSpan(children: [
-        TextSpan(text: fmtInt(cur), style: rx(40, color: K.accent, height: 1.15)),
-        TextSpan(text: '/${fmtInt(goal)}', style: rx(24, color: K.muted, height: 1.15)),
-      ]));
-    } else {
-      value = Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(fmtInt(cur), style: rx(40, color: K.accent, height: 1.15)),
-          Text('/${fmtInt(goal)}', style: rx(24, color: K.muted, height: 1.15)),
-        ],
-      );
-    }
+    // Число плавно досчитывает до текущего значения.
+    Widget value = CountBuilder(
+      value: cur,
+      builder: (_, v) {
+        final n = fmtInt(v.round());
+        if (!s.goalOn) return Text(n, style: rx(40, color: K.accent, height: 1.15));
+        if (s.isKcal) {
+          return Text.rich(
+            TextSpan(
+              children: [
+                TextSpan(
+                  text: n,
+                  style: rx(40, color: K.accent, height: 1.15),
+                ),
+                TextSpan(
+                  text: '/${fmtInt(goal)}',
+                  style: rx(24, color: K.muted, height: 1.15),
+                ),
+              ],
+            ),
+          );
+        }
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(n, style: rx(40, color: K.accent, height: 1.15)),
+            Text('/${fmtInt(goal)}', style: rx(24, color: K.muted, height: 1.15)),
+          ],
+        );
+      },
+    );
 
     return ScreenList(
       children: [
@@ -75,10 +87,13 @@ class HomeScreen extends StatelessWidget {
                 children: [
                   Expanded(
                     child: Center(
-                      child: Ring(
+                      child: ProgressRing(
                         size: 150,
                         label: s.goalOn ? '$metricName: ${(frac * 100).floor()}% цели' : metricName,
-                        painter: RingPainter.progress(radius: 57, stroke: 34, fraction: frac, arrow: 8.5),
+                        radius: 57,
+                        stroke: 34,
+                        fraction: frac,
+                        arrow: 8.5,
                       ),
                     ),
                   ),
@@ -100,11 +115,7 @@ class HomeScreen extends StatelessWidget {
                   ),
                 ],
               ),
-              const Positioned(
-                top: 0,
-                right: 2,
-                child: Icon(Icons.chevron_right_rounded, color: K.muted, size: 24),
-              ),
+              const Positioned(top: 0, right: 2, child: Icon(Icons.chevron_right_rounded, color: K.muted, size: 24)),
             ],
           ),
         ),
@@ -140,7 +151,13 @@ class HomeScreen extends StatelessWidget {
 }
 
 class _DayCard extends StatelessWidget {
-  const _DayCard({required this.title, required this.value, required this.unit, required this.bars, required this.onTap});
+  const _DayCard({
+    required this.title,
+    required this.value,
+    required this.unit,
+    required this.bars,
+    required this.onTap,
+  });
 
   final String title;
   final String value;
@@ -160,7 +177,9 @@ class _DayCard extends StatelessWidget {
         children: [
           Row(
             children: [
-              Expanded(child: Text(title, style: tx(15, FontWeight.w800, color: K.muted))),
+              Expanded(
+                child: Text(title, style: tx(15, FontWeight.w800, color: K.muted)),
+              ),
               const Icon(Icons.chevron_right_rounded, color: K.muted, size: 18),
             ],
           ),

@@ -46,6 +46,41 @@ void main() {
     expect(t.takeException(), isNull);
   });
 
+  testWidgets('анимации: быстрые переключения вкладок, месяцев и цели не ломают экран', (t) async {
+    await pumpApp(t, demo());
+    // Жмём вкладки, не дожидаясь конца анимации.
+    for (final tab in ['Настройки', 'Катание', 'Активность', 'Настройки', 'Активность']) {
+      await t.tap(find.text(tab).last);
+      await t.pump(const Duration(milliseconds: 90));
+    }
+    await t.pumpAndSettle();
+    expect(find.text('42 мин активно'), findsOneWidget);
+    expect(find.text('Настройки'), findsOneWidget); // только подпись вкладки, экран настроек скрыт
+
+    // Выключение и включение цели в настройках — блок плавно сворачивается и раскрывается.
+    await t.tap(find.text('Настройки').last);
+    await t.pumpAndSettle();
+    await t.tap(find.bySemanticsLabel('Цель на день'));
+    await t.pump(const Duration(milliseconds: 100));
+    await t.tap(find.bySemanticsLabel('Цель на день'));
+    await t.pumpAndSettle();
+    expect(find.text('ккал в день'), findsOneWidget);
+
+    // Календарь: листаем месяцы туда-обратно посреди анимации.
+    await t.tap(find.text('Активность').last);
+    await t.pumpAndSettle();
+    await t.tap(find.text('Подвижность'));
+    await t.pumpAndSettle();
+    await t.tap(find.bySemanticsLabel('Календарь активности'));
+    await t.pumpAndSettle();
+    await t.tap(find.bySemanticsLabel('Предыдущий месяц'));
+    await t.pump(const Duration(milliseconds: 80));
+    await t.tap(find.bySemanticsLabel('Следующий месяц'));
+    await t.pumpAndSettle();
+    expect(find.text('Декабрь 2026'), findsOneWidget);
+    expect(t.takeException(), isNull);
+  });
+
   testWidgets('шаги: все периоды', (t) async {
     await pumpApp(t, demo());
     await t.tap(find.text('Катание').first);
